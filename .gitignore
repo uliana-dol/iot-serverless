@@ -1,0 +1,29 @@
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Секрети та локальна конфігурація
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform: стан містить паролі та ключі — ніколи не комітити
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan
+crash.log
+
+# Згенерований пакет Lambda
+terraform/build/
+*.zip
+
+# ОС / редактори
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

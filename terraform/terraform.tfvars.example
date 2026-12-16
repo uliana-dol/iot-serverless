@@ -1,0 +1,7 @@
+aws_region = "eu-north-1"
+project    = "iot-lab3"
+
+alert_email = ""
+
+# processor_max_concurrency = 5
+# max_receive_count         = 3

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "temp-lviv-01",
+    "type": "temperature",
+    "unit": "C",
+    "interval_ms": 50,
+    "lat": 49.8397,
+    "lon": 24.0297,
+    "base": 21,
+    "noise": 0.3,
+    "min": -40,
+    "max": 85
+  },
+  {
+    "id": "hum-lviv-01",
+    "type": "humidity",
+    "unit": "%",
+    "interval_ms": 70,
+    "lat": 49.8419,
+    "lon": 24.0315,
+    "base": 55,
+    "noise": 1.0,
+    "min": 0,
+    "max": 100
+  },
+  {
+    "id": "light-lviv-01",
+    "type": "light",
+    "unit": "lux",
+    "interval_ms": 100,
+    "lat": 49.838,
+    "lon": 24.025,
+    "base": 400,
+    "noise": 25,
+    "min": 0,
+    "max": 100000
+  },
+  {
+    "id": "cam-lviv-01",
+    "type": "camera",
+    "unit": "B",
+    "interval_sec": 15,
+    "lat": 49.8405,
+    "lon": 24.0272
+  }
+]
