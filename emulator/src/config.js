@@ -49,11 +49,11 @@ export function loadConfig(env = process.env, sensorsFromFile = readSensorsFile(
 
   const requestTimeoutMs = num(env, 'REQUEST_TIMEOUT_MS', 5000);
   const maxInflight = num(env, 'MAX_INFLIGHT', 20);
-  const retries = num(env, 'RETRIES', 1);
+  const retries = num(env, 'RETRIES', 3);
   const statsIntervalSec = num(env, 'STATS_INTERVAL_SEC', 5);
   if (!(requestTimeoutMs > 0)) errors.push('REQUEST_TIMEOUT_MS має бути > 0');
   if (!(Number.isInteger(maxInflight) && maxInflight > 0)) errors.push('MAX_INFLIGHT має бути цілим > 0');
-  if (!(Number.isInteger(retries) && retries >= 0 && retries <= 3)) errors.push('RETRIES має бути 0..3');
+  if (!(Number.isInteger(retries) && retries >= 0 && retries <= 5)) errors.push('RETRIES має бути 0..5');
   if (!(statsIntervalSec > 0)) errors.push('STATS_INTERVAL_SEC має бути > 0');
 
   const cameraEnabled = bool(env, 'CAMERA_ENABLED', true);

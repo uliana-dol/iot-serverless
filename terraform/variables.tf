@@ -31,8 +31,8 @@ variable "processor_batch_size" {
 
 variable "processor_max_concurrency" {
   type        = number
-  default     = 5
-  description = "Максимум одночасних екземплярів processor = максимум з'єднань до БД від processor (мінімум 2)"
+  default     = 2
+  description = "Максимум одночасних екземплярів processor = максимум з'єднань до БД від processor (мінімум 2). 2 вистачає для ~100 повідомлень/с і лишає вільні слоти в ліміті акаунта (на нових акаунтах лише 10 одночасних виконань Lambda)"
   validation {
     condition     = var.processor_max_concurrency >= 2 && var.processor_max_concurrency <= 1000
     error_message = "maximum_concurrency для SQS має бути в межах 2..1000."

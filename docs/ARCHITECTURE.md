@@ -34,7 +34,7 @@ flowchart TB
     GW --> IN --> Q
     GW --> UP
     GW --> H
-    Q -- "event source mapping<br/>batch 10, max concurrency 5" --> P
+    Q -- "event source mapping<br/>batch 10, max concurrency 2" --> P
     Q -. "maxReceiveCount = 3" .-> DLQ
     P --> RDS
     P -- "gateway endpoint" --> DDB

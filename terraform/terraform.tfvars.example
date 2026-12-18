@@ -3,5 +3,5 @@ project    = "iot-lab3"
 
 alert_email = ""
 
-# processor_max_concurrency = 5
+# processor_max_concurrency = 2
 # max_receive_count         = 3

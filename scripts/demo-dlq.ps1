@@ -10,14 +10,12 @@ function Get-DlqCount {
 }
 
 $before = Get-DlqCount
-Write-Host "Повідомлень у DLQ до демонстрації: $before"
+Write-Host "Повідомлень у DLQ: $before"
 
 $poison = New-Measurement -SensorId 'temp-broken-99' -Value -300 -Unit 'C'
 $r = Invoke-Api POST "$base/ingest" $key $poison
-Write-Host "Отруйне повідомлення прийняте приймачем: HTTP $($r.Status), message_id=$($r.Body.message_id)"
-Write-Host 'Обробник тричі спробує його обробити (між спробами — visibility timeout 60 с).'
-Write-Host 'У сусідньому вікні можна дивитися журнал:'
-Write-Host '  aws logs tail /aws/lambda/iot-lab3-processor --follow --format short --filter-pattern record_failed'
+Write-Host "Надіслано temp-broken-99, value = -300 C: HTTP $($r.Status), message_id=$($r.Body.message_id)"
+Write-Host 'Очікування переносу в DLQ (maxReceiveCount = 3, visibility timeout = 60 с)'
 
 $deadline = (Get-Date).AddMinutes(6)
 while ((Get-Date) -lt $deadline) {
@@ -27,14 +25,21 @@ while ((Get-Date) -lt $deadline) {
   if ($now -gt $before) { break }
 }
 
-if ((Get-DlqCount) -le $before) { throw 'Повідомлення не з''явилося в DLQ за 6 хв — перевір журнал processor' }
+if ($now -le $before) { throw 'Повідомлення не з''явилося в DLQ за 6 хв — перевір журнал processor' }
 
-Write-Host "`nПовідомлення в DLQ (перегляд без видалення):"
-$msg = aws sqs receive-message --queue-url $dlq --max-number-of-messages 1 --visibility-timeout 5 `
-  --attribute-names ApproximateReceiveCount --output json | ConvertFrom-Json
-$msg.Messages | ForEach-Object {
-  Write-Host "  MessageId: $($_.MessageId)"
-  Write-Host "  Спроб обробки: $($_.Attributes.ApproximateReceiveCount)"
-  Write-Host "  Тіло: $($_.Body)"
+$sentId = $r.Body.message_id
+$found = $null
+for ($i = 0; $i -lt 5 -and -not $found; $i++) {
+  $batch = aws sqs receive-message --queue-url $dlq --max-number-of-messages 10 --wait-time-seconds 2 `
+    --visibility-timeout 5 --attribute-names ApproximateReceiveCount --output json | ConvertFrom-Json
+  $found = $batch.Messages | Where-Object { $_.MessageId -eq $sentId } | Select-Object -First 1
 }
-Write-Host "`nНаступний крок: .\scripts\db-stats.ps1 — нормальні вимірювання продовжують надходити в базу." -ForegroundColor Green
+
+Write-Host "`nПовідомлення в DLQ:"
+if ($found) {
+  Write-Host "  MessageId: $($found.MessageId)"
+  Write-Host "  ApproximateReceiveCount: $($found.Attributes.ApproximateReceiveCount)"
+  Write-Host "  Тіло: $($found.Body)"
+} else {
+  Write-Host "  $sentId (у DLQ: $now; саме повідомлення зараз невидиме, повтори перегляд через кілька секунд)"
+}

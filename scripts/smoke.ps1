@@ -26,10 +26,16 @@ $m = New-Measurement -SensorId $sensor -Value 22.2
 $r1 = Invoke-Api POST "$base/ingest" $key $m
 $r2 = Invoke-Api POST "$base/ingest" $key $m
 Write-Host "   два різні message_id: $($r1.Body.message_id) / $($r2.Body.message_id)"
-Write-Host '   чекаємо обробку 8 с...'
-Start-Sleep -Seconds 8
+Write-Host '   чекаємо, поки processor збереже вимірювання (до 30 с)...'
+$count = 0
+for ($i = 0; $i -lt 10 -and $count -eq 0; $i++) {
+  Start-Sleep -Seconds 3
+  $h = Invoke-Api GET "$base/sensors/$sensor/history?limit=10" $key
+  $count = @($h.Body | Where-Object { $_.sensor_id -eq $sensor }).Count
+}
+Start-Sleep -Seconds 3
 $h = Invoke-Api GET "$base/sensors/$sensor/history?limit=10" $key
-$count = @($h.Body).Count
+$count = @($h.Body | Where-Object { $_.sensor_id -eq $sensor }).Count
 Write-Host "   записів у базі для $sensor : $count"
 if ($count -ne 1) { throw "Очікувався 1 запис, знайдено $count" }
 

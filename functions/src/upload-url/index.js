@@ -1,7 +1,3 @@
-// Lambda upload-url (бонус 7): POST /camera/upload-url
-// Видає камері підписаний URL для завантаження ОДНОГО об'єкта з унікальним ключем
-// безпосередньо в S3. Байти зображення не проходять ні через API Gateway, ні через Lambda, ні через чергу.
-
 import { json, hasValidApiKey, unauthorized, parseJsonBody } from '../shared/http.js';
 import { SENSOR_ID_RE } from '../shared/validation.js';
 import { presignUpload, UPLOAD_URL_TTL_SEC } from '../shared/objects.js';

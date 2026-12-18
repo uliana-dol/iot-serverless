@@ -1,8 +1,5 @@
-// Реалізації залежностей processRecord у пам'яті: замість RDS, DynamoDB і S3.
-// Використовуються локальним приймачем і тестами.
-
 export function createMemoryDb() {
-  const rows = new Map(); // ключ `${sensor_id}|${measured_at}` — імітація UNIQUE KEY
+  const rows = new Map();
   return {
     rows,
     async getPrevious(sensorId, measuredAt) {

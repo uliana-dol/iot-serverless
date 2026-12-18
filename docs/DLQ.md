@@ -44,27 +44,31 @@ aws logs tail /aws/lambda/iot-lab3-processor --follow --format short --filter-pa
 .\scripts\demo-dlq.ps1
 ```
 
-Очікуваний результат `demo-dlq.ps1` (≈2–3 хв, бо між спробами 60 с):
+Результат `demo-dlq.ps1` (17.12.2026; між спробами 60 с, тому весь процес зайняв ~3,5 хв):
 ```
-Повідомлень у DLQ до демонстрації: 0
-Отруйне повідомлення прийняте приймачем: HTTP 202, message_id=7d1f…
-  10:15:20  у DLQ: 0
-  10:15:35  у DLQ: 0
+Повідомлень у DLQ: 0
+Надіслано temp-broken-99, value = -300 C: HTTP 202, message_id=65e9e9bc-5b5f-43b5-be77-7461b10198d1
+Очікування переносу в DLQ (maxReceiveCount = 3, visibility timeout = 60 с)
+  01:32:09  у DLQ: 0
   …
-  10:17:50  у DLQ: 1
+  01:35:12  у DLQ: 0
+  01:35:28  у DLQ: 1
 
-Повідомлення в DLQ (перегляд без видалення):
-  MessageId: 7d1f…
-  Спроб обробки: 4
-  Тіло: {"sensor_id":"temp-broken-99","sensor_type":"temperature","value":-300,…}
+Повідомлення в DLQ:
+  MessageId: 65e9e9bc-5b5f-43b5-be77-7461b10198d1
+  ApproximateReceiveCount: 4
+  Тіло: {"sensor_id":"temp-broken-99","sensor_type":"temperature","value":-300.0,"unit":"C",…}
+```
+`ApproximateReceiveCount = 4`: три отримання функцією processor з основної черги і четверте — сам перегляд повідомлення в DLQ скриптом.
+
+У журналі обробника три рядки з `receive_count` 1, 2, 3 з інтервалом ~60 с, тобто visibility timeout (час у журналі CloudWatch — UTC, у скрипті — київський):
+```
+23:32:11  {"level":"error","msg":"record_failed","message_id":"65e9e9bc-…","receive_count":1,"permanent":true,"error":"temperature -300 C is below absolute zero",…}
+23:33:10  {"level":"error","msg":"record_failed","message_id":"65e9e9bc-…","receive_count":2,"permanent":true,…}
+23:34:10  {"level":"error","msg":"record_failed","message_id":"65e9e9bc-…","receive_count":3,"permanent":true,…}
 ```
 
-У журналі обробника три рядки з `receive_count` 1, 2, 3:
-```json
-{"level":"error","msg":"record_failed","message_id":"7d1f…","receive_count":1,"permanent":true,"error":"temperature -300 C is below absolute zero",…}
-```
-
-Паралельно `batch_processed` показує, що решта пакетів обробляється (`inserted` > 0), а `.\scripts\db-stats.ps1` — що кількість записів у базі зростає. **Обробка решти не зупинилася.**
+Демонстрація запускається при працюючому емуляторі (вікно 1). Поки отруйне повідомлення тричі повертається в чергу, журнал без фільтра (`aws logs tail … --follow`) і далі показує `batch_processed` з `inserted` > 0, а `.\scripts\db-stats.ps1` — що кількість записів у базі зростає. **Одне некоректне повідомлення не зупиняє обробку решти**: завдяки `ReportBatchItemFailures` повторюється лише воно, а не весь пакет.
 
 Через CLI без скрипта:
 ```bash
@@ -81,7 +85,7 @@ aws sqs get-queue-attributes --queue-url $(terraform -chdir=terraform output -ra
 2. **Знайти причину** в журналі processor за `message_id`: CloudWatch Logs Insights
    ```
    fields @timestamp, receive_count, permanent, error
-   | filter msg = "record_failed" and message_id = "7d1f…"
+   | filter msg = "record_failed" and message_id = "65e9e9bc-5b5f-43b5-be77-7461b10198d1"
    ```
 3. **Класифікувати:**
    - **Некоректні дані** (`permanent: true`: неможливе значення, зіпсований JSON). Повтор не допоможе. Повідомити власника датчика (несправний сенсор / помилка прошивки), за потреби зберегти для аналізу, видалити з DLQ.

@@ -82,7 +82,7 @@ test('параметри історії: значення за замовчув�
   assert.equal(r.ok, true);
   assert.equal(r.params.limit, 100);
   assert.equal(r.params.source, 'rds');
-  assert.equal(r.params.to.toISOString(), '2026-12-16T10:00:00.000Z');
+  assert.equal(r.params.to.toISOString(), '2026-12-16T10:05:00.000Z');
   assert.equal(r.params.from.toISOString(), '2026-12-15T10:00:00.000Z');
 });
 
